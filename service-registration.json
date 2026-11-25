@@ -6,7 +6,8 @@
       "telemetry_property": {
         "slug": "refdata",
         "name": "Exchange8:Refdata Telemetry"
-      }
+      },
+      "exposure": "internal"
     }
   ]
 }
