@@ -31,7 +31,7 @@ RLS-scoped HTTP API plus a policy-admin surface from Shield.
   cross-schema SELECT grants and the RLS-scoped query API, never through
   platform tables.
 - Admin surfaces must render without shipping UI code: the service exposes
-  RFW page definitions that Sentin8:Dash renders.
+  SDUI page definitions that Sentin8:Dash renders.
 
 ## 3. Architecture & High-Level Design
 
@@ -54,13 +54,13 @@ pushed to Sentin8:Sys).
 ```mermaid
 graph TD
     subgraph Consumers["Consumers"]
-        DASH["Sentin8:Dash RFW admin"]
+        DASH["Sentin8:Dash SDUI admin"]
         APP["App traffic via Sentin8:BFF /proxy"]
         CLI["ops / CLI clients"]
     end
     subgraph Service["exchange8-refdata"]
         TLS["Sentin8:TLS - in-process PQ TLS termination"]
-        RTR["axum router - refdata API + admin RFW + internal/cron + /v1/health"]
+        RTR["axum router - refdata API + admin SDUI + internal/cron + /v1/health"]
         HAND["handlers - the refdata mutation/query surface + internal proxy-back"]
         SHIELD["Shield - sentin8-policy engine, step-5 authorize"]
         ADMIN["Sentin8:Policy admin API mount"]
@@ -122,7 +122,7 @@ graph TD
   pay-date entitlement settlement feeds.
 - **`snapshot_entitlements`** - record-date entitlement projection:
   positions × per-share ratio, filtered to the action's security.
-- **`RfwPage` / `RfwSection`** - pure-data RFW page definitions
+- **`SduiPage` / `SduiSection`** - pure-data SDUI page definitions
   (tables + POST-alias actions) rendered by Sentin8:Dash; icons are Material
   Icons code points (hex strings), never names.
 
@@ -157,7 +157,7 @@ graph TD
   - A shared cross-service inbox table for events - rejected; the producer
     path is the service-local `refdata.outbox` + produce API, so no
     horizontal write grants exist.
-  - Shipping admin HTML in the service - rejected; RFW JSON definitions
+  - Shipping admin HTML in the service - rejected; SDUI JSON definitions
     keep all UI rendering in Sentin8:Dash.
 
 ## 6. Internal Implementation & Invariants (Private Design)
@@ -174,8 +174,8 @@ graph TD
   as secret references; `EXCHANGE8_{SVC}_DATABASE_URL` values travel through
   the vertical registry, not the platform.
 - The route table is symmetric for data endpoints:
-  `/v1/securities…` (public query API) and `/v1/admin/securities…` (RFW data
-  endpoint) are the same handlers with the same gates - and the RFW page
+  `/v1/securities…` (public query API) and `/v1/admin/securities…` (SDUI data
+  endpoint) are the same handlers with the same gates - and the SDUI page
   definitions are served at `/v1/admin/ui/{page}` (the three registration
   routes).
 - Outbox rows are written in the same DB transaction as the domain change;

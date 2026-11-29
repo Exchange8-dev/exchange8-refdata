@@ -3,11 +3,11 @@
 // SPDX-FileCopyrightText: Copyright Contributors to the Exchange8:Refdata
 // SPDX-License-Identifier: Apache-2.0
 
-//! Exchange8:Dash RFW admin page definitions.
+//! Exchange8:Dash SDUI admin page definitions.
 //!
-//! Each service exposes `GET /v1/admin/ui/{page}` returning an RFW
+//! Each service exposes `GET /v1/admin/ui/{page}` returning an SDUI
 //! definition JSON (Sentin8:Dash renders it - services never ship UI code).
-//! Data endpoints: `POST /v1/admin/{resource}` (RFW renderer only supports
+//! Data endpoints: `POST /v1/admin/{resource}` (SDUI renderer only supports
 //! POST, so update/delete are POST-alias routes).
 //!
 //! This module holds the per-service page definitions as pure data - the
@@ -20,9 +20,9 @@
 
 use serde_json::{json, Value};
 
-/// One RFW page definition (the shape Dash renders).
+/// One SDUI page definition (the shape Dash renders).
 #[derive(Clone, Debug, PartialEq)]
-pub struct RfwPage {
+pub struct SduiPage {
     /// Route segment: served at /v1/admin/ui/{slug}.
     pub slug: &'static str,
     /// Page title.
@@ -31,12 +31,12 @@ pub struct RfwPage {
     pub icon_hex: &'static str,
     /// Required admin scope.
     pub scope: &'static str,
-    /// Sections (RFW blocks: tables, forms, actions).
-    pub sections: Vec<RfwSection>,
+    /// Sections (SDUI blocks: tables, forms, actions).
+    pub sections: Vec<SduiSection>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub enum RfwSection {
+pub enum SduiSection {
     /// Read-only table bound to a resource.
     Table {
         heading: &'static str,
@@ -52,14 +52,14 @@ pub enum RfwSection {
     },
 }
 
-impl RfwPage {
-    /// The RFW definition JSON served at GET /v1/admin/ui/{slug}.
-    pub fn to_rfw(&self) -> Value {
+impl SduiPage {
+    /// The SDUI definition JSON served at GET /v1/admin/ui/{slug}.
+    pub fn to_sdui(&self) -> Value {
         let sections: Vec<Value> = self
             .sections
             .iter()
             .map(|s| match s {
-                RfwSection::Table {
+                SduiSection::Table {
                     heading,
                     resource,
                     columns,
@@ -71,7 +71,7 @@ impl RfwPage {
                         .map(|(k, l)| json!({"key": k, "label": l}))
                         .collect::<Vec<_>>(),
                 }),
-                RfwSection::Action {
+                SduiSection::Action {
                     heading,
                     resource,
                     label,
@@ -97,20 +97,20 @@ impl RfwPage {
     }
 }
 
-/// RefData admin pages (DESIGN.md §4 admin/RFW surface): the three pages
+/// RefData admin pages (DESIGN.md §4 admin/SDUI surface): the three pages
 /// the registration declares (`securities` / `markets` / `corporate-
 /// actions`). The page `scope` field is the Shield action the UI-route
 /// gate evaluates (the mirror permits the refdata/CA vocabularies -
 /// registration.rs `SCOPE_MIRROR_POLICIES`).
-pub fn refdata_pages() -> Vec<RfwPage> {
+pub fn refdata_pages() -> Vec<SduiPage> {
     vec![
-        RfwPage {
+        SduiPage {
             slug: "securities",
             title: "Securities",
             icon_hex: "e30b", // icons.description
             scope: "exchange8:refdata:read",
             sections: vec![
-                RfwSection::Table {
+                SduiSection::Table {
                     heading: "Security master",
                     resource: "securities",
                     columns: vec![
@@ -120,7 +120,7 @@ pub fn refdata_pages() -> Vec<RfwPage> {
                         ("shortable", "Shortable"),
                     ],
                 },
-                RfwSection::Action {
+                SduiSection::Action {
                     heading: "New security",
                     resource: "securities",
                     label: "Create",
@@ -132,13 +132,13 @@ pub fn refdata_pages() -> Vec<RfwPage> {
                 },
             ],
         },
-        RfwPage {
+        SduiPage {
             slug: "markets",
             title: "Markets",
             icon_hex: "e8cc", // icons.schedule (market sessions)
             scope: "exchange8:refdata:read",
             sections: vec![
-                RfwSection::Table {
+                SduiSection::Table {
                     heading: "Markets",
                     resource: "markets",
                     columns: vec![
@@ -149,13 +149,13 @@ pub fn refdata_pages() -> Vec<RfwPage> {
                         ("lot_size", "Lot size"),
                     ],
                 },
-                RfwSection::Action {
+                SduiSection::Action {
                     heading: "New market",
                     resource: "markets",
                     label: "Create",
                     fields: vec![("code", "Code"), ("name", "Name")],
                 },
-                RfwSection::Action {
+                SduiSection::Action {
                     heading: "Update market",
                     resource: "markets/update",
                     label: "Update",
@@ -167,13 +167,13 @@ pub fn refdata_pages() -> Vec<RfwPage> {
                 },
             ],
         },
-        RfwPage {
+        SduiPage {
             slug: "corporate-actions",
             title: "Corporate Actions",
             icon_hex: "e05e", // icons.event_repeat (lifecycle)
             scope: "exchange8:corporate-action:read",
             sections: vec![
-                RfwSection::Table {
+                SduiSection::Table {
                     heading: "Announced actions",
                     resource: "corporate-actions",
                     columns: vec![
@@ -184,7 +184,7 @@ pub fn refdata_pages() -> Vec<RfwPage> {
                         ("pay_date", "Pay date"),
                     ],
                 },
-                RfwSection::Action {
+                SduiSection::Action {
                     heading: "Announce action",
                     resource: "corporate-actions",
                     label: "Announce",
@@ -194,7 +194,7 @@ pub fn refdata_pages() -> Vec<RfwPage> {
                         ("ex_date", "Ex date (YYYY-MM-DD)"),
                     ],
                 },
-                RfwSection::Action {
+                SduiSection::Action {
                     heading: "Cancel action",
                     resource: "corporate-actions/cancel",
                     label: "Cancel",
@@ -206,14 +206,14 @@ pub fn refdata_pages() -> Vec<RfwPage> {
 }
 
 /// Gateway admin pages (connections + sessions).
-pub fn gateway_pages() -> Vec<RfwPage> {
-    vec![RfwPage {
+pub fn gateway_pages() -> Vec<SduiPage> {
+    vec![SduiPage {
         slug: "connections",
         title: "Connections",
         icon_hex: "e8b8", // icons.hub
         scope: "exchange8:gateway:connections:admin",
         sections: vec![
-            RfwSection::Table {
+            SduiSection::Table {
                 heading: "FIX/OUCH sessions",
                 resource: "connections",
                 columns: vec![
@@ -223,7 +223,7 @@ pub fn gateway_pages() -> Vec<RfwPage> {
                     ("certification_status", "Certified"),
                 ],
             },
-            RfwSection::Action {
+            SduiSection::Action {
                 heading: "Suspend session",
                 resource: "connections/suspend",
                 label: "Suspend",
@@ -234,14 +234,14 @@ pub fn gateway_pages() -> Vec<RfwPage> {
 }
 
 /// ME admin pages (market control wall).
-pub fn me_pages() -> Vec<RfwPage> {
-    vec![RfwPage {
+pub fn me_pages() -> Vec<SduiPage> {
+    vec![SduiPage {
         slug: "market-control",
         title: "Market Control",
         icon_hex: "e8ac", // icons.tune
         scope: "exchange8:me:market:admin",
         sections: vec![
-            RfwSection::Table {
+            SduiSection::Table {
                 heading: "Instrument states",
                 resource: "instruments",
                 columns: vec![
@@ -250,7 +250,7 @@ pub fn me_pages() -> Vec<RfwPage> {
                     ("status", "Status"),
                 ],
             },
-            RfwSection::Action {
+            SduiSection::Action {
                 heading: "Halt / resume",
                 resource: "instruments/state",
                 label: "Apply",
@@ -264,14 +264,14 @@ pub fn me_pages() -> Vec<RfwPage> {
 }
 
 /// Clearing admin pages (trades + bust).
-pub fn clearing_pages() -> Vec<RfwPage> {
-    vec![RfwPage {
+pub fn clearing_pages() -> Vec<SduiPage> {
+    vec![SduiPage {
         slug: "trades",
         title: "Trades",
         icon_hex: "e872", // icons.receipt
         scope: "exchange8:clearing:trades:admin",
         sections: vec![
-            RfwSection::Table {
+            SduiSection::Table {
                 heading: "Executed trades",
                 resource: "trades",
                 columns: vec![
@@ -281,7 +281,7 @@ pub fn clearing_pages() -> Vec<RfwPage> {
                     ("price", "Price"),
                 ],
             },
-            RfwSection::Action {
+            SduiSection::Action {
                 heading: "Bust trade (step-up)",
                 resource: "trades/bust",
                 label: "Bust",
@@ -292,14 +292,14 @@ pub fn clearing_pages() -> Vec<RfwPage> {
 }
 
 /// Surveillance case-management surface.
-pub fn surveillance_pages() -> Vec<RfwPage> {
-    vec![RfwPage {
+pub fn surveillance_pages() -> Vec<SduiPage> {
+    vec![SduiPage {
         slug: "cases",
         title: "Surveillance Cases",
         icon_hex: "e8f2", // icons.gavel (case review)
         scope: "exchange8:surveillance:cases:admin",
         sections: vec![
-            RfwSection::Table {
+            SduiSection::Table {
                 heading: "Open cases",
                 resource: "cases",
                 columns: vec![
@@ -309,7 +309,7 @@ pub fn surveillance_pages() -> Vec<RfwPage> {
                     ("ts_us", "Raised"),
                 ],
             },
-            RfwSection::Action {
+            SduiSection::Action {
                 heading: "Close case",
                 resource: "cases/close",
                 label: "Close",
@@ -320,13 +320,13 @@ pub fn surveillance_pages() -> Vec<RfwPage> {
 }
 
 /// VFeeds admin page (feed status + retransmission config).
-pub fn vfeeds_pages() -> Vec<RfwPage> {
-    vec![RfwPage {
+pub fn vfeeds_pages() -> Vec<SduiPage> {
+    vec![SduiPage {
         slug: "feeds",
         title: "Venue Feeds",
         icon_hex: "e629", // icons.settings_input_antenna
         scope: "exchange8:vfeeds:feeds:admin",
-        sections: vec![RfwSection::Table {
+        sections: vec![SduiSection::Table {
             heading: "External feed adapters",
             resource: "feeds",
             columns: vec![
@@ -340,7 +340,7 @@ pub fn vfeeds_pages() -> Vec<RfwPage> {
 }
 
 /// All pages (registration payload: vertical-registry admin_ui entries).
-pub fn all_pages() -> Vec<RfwPage> {
+pub fn all_pages() -> Vec<SduiPage> {
     let mut pages = Vec::new();
     pages.extend(refdata_pages());
     pages.extend(gateway_pages());
@@ -356,9 +356,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn pages_render_rfw_json() {
+    fn pages_render_sdui_json() {
         for page in all_pages() {
-            let v = page.to_rfw();
+            let v = page.to_sdui();
             assert_eq!(v["slug"], page.slug);
             assert!(
                 v["icon"]
@@ -395,7 +395,7 @@ mod tests {
     #[test]
     fn refdata_pages_match_the_registration_routes() {
         // The registration (registration.rs ADMIN_UI_PAGES) declares the
-        // routes; the RFW definitions carry the same slugs (DESIGN.md §4).
+        // routes; the SDUI definitions carry the same slugs (DESIGN.md §4).
         let slugs: Vec<&str> = refdata_pages().iter().map(|p| p.slug).collect();
         assert_eq!(slugs, vec!["securities", "markets", "corporate-actions"]);
         // Every page's gate scope is one the mirror admits (registration.rs
@@ -411,12 +411,12 @@ mod tests {
     }
 
     #[test]
-    fn rfw_uses_post_friendly_resources() {
-        // RFW renderer only supports POST: action resources are POST-alias
+    fn sdui_uses_post_friendly_resources() {
+        // SDUI renderer only supports POST: action resources are POST-alias
         // routes (e.g. trades/bust), never raw PUT/DELETE verbs.
         for page in all_pages() {
             for s in &page.sections {
-                if let RfwSection::Action { resource, .. } = s {
+                if let SduiSection::Action { resource, .. } = s {
                     assert!(!resource.contains("PUT"));
                     assert!(!resource.contains("DELETE"));
                 }

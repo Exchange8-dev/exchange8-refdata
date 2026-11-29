@@ -42,7 +42,7 @@
 | Ex-date adjustment math (positions & reference prices) and entitlement snapshots | Implemented as domain library (value-preserving integer math) | `adjust_qty`, `adjust_price`, `snapshot_entitlements` |
 | Corporate-action calendar windows (ex/record/pay per date) | Implemented as domain library | `CaCalendar` |
 | Shield policy administration (policy sets, relations, attributes) | Implemented - shell-mounted, per-service scope | policy-admin API |
-| Admin console pages for the reference-data surface (RFW) | Implemented - `GET /v1/admin/ui/{securities|markets|corporate-actions}` page definitions + `/v1/admin/{resource}` data endpoints (POST-alias mutations) | every mutation journals + emits |
+| Admin console pages for the reference-data surface (SDUI) | Implemented - `GET /v1/admin/ui/{securities|markets|corporate-actions}` page definitions + `/v1/admin/{resource}` data endpoints (POST-alias mutations) | every mutation journals + emits |
 
 ### What the service does NOT own (business boundary)
 
@@ -185,7 +185,7 @@ record-date entitlements would be the future inbound surface.
 | Compliance/issuer ops | `exchange8:corporate-action:read|write` | Announces dividends/splits, reviews the corporate-action calendar and entitlement snapshots |
 | Matching/venue services | M2M with declared SELECT grants | Reads `refdata.security` for instrument behavior at the trading hot path |
 | Market-data/venue-feed services | M2M with declared SELECT grants | Re-keys feeds against the security master and identifiers |
-| Business analyst | Dashboard consumer | Views securities, markets and corporate-action pages through Sentin8:Dash RFW |
+| Business analyst | Dashboard consumer | Views securities, markets and corporate-action pages through Sentin8:Dash SDUI |
 
 ## 7. KPIs / Success Criteria
 
@@ -217,7 +217,7 @@ record-date entitlements would be the future inbound surface.
 | Sentin8:Sys | Audit ingest (`POST /v1/audit`), hostname resolution for the database-free TLS path |
 | Sentin8:Cron | Scheduling of corporate-action lifecycle transitions and calendar-driven work |
 | Sentin8:Shell (sentin8 crate) | Boot order, capped pool, health, middleware, policy-admin mount, relays, TLS library |
-| Sentin8:Dash | Renders the RFW admin pages; Sentin8:BFF proxies all client traffic |
+| Sentin8:Dash | Renders the SDUI admin pages; Sentin8:BFF proxies all client traffic |
 | Exchange8:Settlement | Delivers cash/stock entitlements on the pay date |
 | Exchange8:Clearing | Source of position snapshots for entitlement modeling; position adjustments applied there |
 
@@ -237,7 +237,7 @@ record-date entitlements would be the future inbound surface.
 5. Corporate-action math passes its property-style tests: split 2:1,
    reverse split 1:10, cash and stock dividends compute quantity, price and
    entitlement values exactly.
-6. The RFW admin surface serves icon-hex, POST-alias-friendly,
+6. The SDUI admin surface serves icon-hex, POST-alias-friendly,
    scope-stamped page definitions (`securities` / `markets` /
    `corporate-actions`) that Sentin8:Dash can render; the matching data
    endpoints enforce the same decisions as the public routes.

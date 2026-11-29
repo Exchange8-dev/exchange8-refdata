@@ -148,13 +148,13 @@ pub struct CaCalendarEntry {
     pub security_id: uuid::Uuid,
 }
 
-/// The RFW page-definition document this service serves (the local
-/// `RfwPage` builder emits the renderer contract directly; documented as
+/// The SDUI page-definition document this service serves (the local
+/// `SduiPage` builder emits the renderer contract directly; documented as
 /// a transparent wrapper so the schema is non-empty and wire-true).
 #[derive(Debug, serde::Serialize, utoipa::ToSchema)]
 #[serde(transparent)]
-pub struct AdminRfwPage(
-    /// The RFW page-definition document (renderer-contract JSON).
+pub struct AdminSduiPage(
+    /// The SDUI page-definition document (renderer-contract JSON).
     pub serde_json::Value,
 );
 
@@ -1723,12 +1723,12 @@ pub async fn create_book_connection(
     Ok(Json(row))
 }
 
-// ── Admin RFW page surface (DESIGN.md §4) ───────────────────────────────
+// ── Admin SDUI page surface (DESIGN.md §4) ───────────────────────────────
 #[utoipa::path(
     get,
     path = "/v1/admin/ui/{page}",
     responses(
-        (status = 200, description = "OK", body = sentin8::rfw::AdminUiResponse),
+        (status = 200, description = "OK", body = sentin8::sdui::AdminUiResponse),
         (status = 401, description = "Not authenticated"),
         (status = 403, description = "Forbidden"),
     ),
@@ -1736,7 +1736,7 @@ pub async fn create_book_connection(
     tag = "exchange8-admin",
 )]
 
-/// `GET /v1/admin/ui/{page}` - the RFW page definition (Dash renders it).
+/// `GET /v1/admin/ui/{page}` - the SDUI page definition (Dash renders it).
 /// Gated on the page's declared Shield action - UI definitions carry no
 /// tenant data; the decision is the step-5 mirror evaluation (the
 /// platform-admin trio rides the live evaluation). Returns 404 for an
@@ -1745,7 +1745,7 @@ pub async fn admin_ui_page(
     State(state): State<Arc<AppState>>,
     headers: axum::http::HeaderMap,
     axum::extract::Path(page): axum::extract::Path<String>,
-) -> Result<Json<AdminRfwPage>, (StatusCode, String)> {
+) -> Result<Json<AdminSduiPage>, (StatusCode, String)> {
     let a = sentin8::shell::verify_token(&state.config, &headers).await?;
     let definition = crate::admin_ui::refdata_pages()
         .into_iter()
@@ -1759,7 +1759,7 @@ pub async fn admin_ui_page(
     )
     .await
     .map(|_| ())?;
-    Ok(Json(AdminRfwPage(definition.to_rfw())))
+    Ok(Json(AdminSduiPage(definition.to_sdui())))
 }
 
 // ── Cron proxy-back (DESIGN.md §2 request family 3, §10 worker) ─────────

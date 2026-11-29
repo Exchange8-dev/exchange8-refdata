@@ -47,7 +47,7 @@ fn extend_router(
     // AppState implements HasPolicyAdmin).
     sentin8::shell::mount_policy_admin(
         // Reference-data API (RLS-scoped via the platform authorization
-        // pipeline) + the admin RFW surface (page definitions + data
+        // pipeline) + the admin SDUI surface (page definitions + data
         // endpoints; POST-alias routes - renderer is POST-only) + the
         // Sentin8:Cron proxy-back target (DESIGN.md §10 worker).
         app.route(
@@ -97,13 +97,13 @@ fn extend_router(
             "/v1/books/connections",
             axum::routing::post(handlers::create_book_connection),
         )
-        // ── Admin RFW page definitions (Dash renders them; the service
+        // ── Admin SDUI page definitions (Dash renders them; the service
         // mounts them - the shell does not auto-serve declared pages).
         .route(
             "/v1/admin/ui/{page}",
             axum::routing::get(handlers::admin_ui_page),
         )
-        // ── Admin data endpoints (RFW data_endpoint fetches + POST-alias
+        // ── Admin data endpoints (SDUI data_endpoint fetches + POST-alias
         // mutations - the renderer only supports POST).
         .route(
             "/v1/admin/securities",

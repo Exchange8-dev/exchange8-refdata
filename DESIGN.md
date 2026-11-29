@@ -54,7 +54,7 @@ graph TD
     end
     DASH["Sentin8:Dash"]
     BFF["Sentin8:BFF"]
-    DASH -->|"RFW render - HTTPS"| RD
+    DASH -->|"SDUI render - HTTPS"| RD
     BFF -->|"user bearer token / /proxy"| RD
     AUTH -->|"JWKS + M2M tokens"| RD
     POLICY -->|"scope-mirror + tenant sets, hot reload"| RD
@@ -126,7 +126,7 @@ middleware stack, PQ-TLS termination - comes from `sentin8::shell::serve`:
   `GET/POST /v1/corporate-actions` + `GET /v1/corporate-actions/calendar` +
   `POST /v1/corporate-actions/{id}/cancel`, `GET/POST /v1/tick-rules` +
   `PUT /v1/tick-rules/{id}`, `POST /v1/holidays`,
-  `POST /v1/books/connections`, the RFW page routes
+  `POST /v1/books/connections`, the SDUI page routes
   `GET /v1/admin/ui/{page}`, the admin data aliases
   (`/v1/admin/{securities,markets,corporate-actions…}` with the
   `/update`, `/delete`, `/cancel` POST aliases), the Cron proxy-back
@@ -138,7 +138,7 @@ middleware stack, PQ-TLS termination - comes from `sentin8::shell::serve`:
   awaited `set_tenant_context` → SQL with explicit `env_id` → commit - and
   then (mutations only) the durability pair on the SAME tx: the outbox
   envelope (`events::emit_outbox`) + the audit journal row
-  (`events::journal_mutation`). The RFW page route (`admin_ui_page`) gates
+  (`events::journal_mutation`). The SDUI page route (`admin_ui_page`) gates
   on the page's declared action before rendering the definition.
 - **Domain modules** - `refdata.rs` (action types, stages, adjustment math,
   entitlements - pure) and `crossref.rs` (identifier resolver + CA calendar
@@ -167,7 +167,7 @@ graph TD
     subgraph Server["tokio runtime"]
         AX["axum server - PQ TLS in-process"]
         MW["middleware: correlation-id, host context, TLS context, request logging, traffic counter, CORS"]
-        ROUTES["refdata API + admin RFW + internal/cron + policy-admin + health routes"]
+        ROUTES["refdata API + admin SDUI + internal/cron + policy-admin + health routes"]
     end
     subgraph Handlers["Request path"]
         VERIFY["verify_token - bearer verify, tenant resolve"]
@@ -244,14 +244,14 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
     autonumber
-    participant A as Env admin - Dash RFW
+    participant A as Env admin - Dash SDUI
     participant P as /v1/admin/policy-sets
     participant D as Policy DB view
     A->>P: PUT policy-sets name bearer scope exchange8:refdata:policy:write
     P->>D: upsert set record
     D-->>P: 200 record
     P-->>A: 200
-    Note over P,D: PUT save / enforce / shadow / disable RFW POST aliases exist too
+    Note over P,D: PUT save / enforce / shadow / disable SDUI POST aliases exist too
     alt tenant set forbids an action
         Note over S2: Shield: forbid beats permit
         A-->>S2: subsequent request 403
@@ -566,10 +566,10 @@ The durability tables follow the same env-scoped RLS tier:
 
 ## 4. API Surface
 
-All data endpoints run the identical gate; the `/v1/admin/*` routes are RFW
-data-endpoint aliases of the same handlers (the RFW renderer is POST-only -
+All data endpoints run the identical gate; the `/v1/admin/*` routes are SDUI
+data-endpoint aliases of the same handlers (the SDUI renderer is POST-only -
 the `/update`, `/delete`, `/cancel` admin routes are the POST aliases of the
-PUT/DELETE mutations). The RFW page definitions are served at
+PUT/DELETE mutations). The SDUI page definitions are served at
 `GET /v1/admin/ui/{page}` (the service mounts them - the shell does not
 auto-serve declared pages). The Shield policy-admin surface and the shell
 health endpoint are mounted by the shell.
@@ -591,12 +591,12 @@ health endpoint are mounted by the shell.
 | `/v1/tick-rules/{id}` | PUT | public mutation API | `exchange8:refdata:write` | `exchange8:refdata:tick-rule:updated` |
 | `/v1/holidays` | POST | public mutation API | `exchange8:refdata:write` | `exchange8:refdata:holiday:created` |
 | `/v1/books/connections` | POST | public mutation API | `exchange8:refdata:write` | `exchange8:refdata:book-connection:created` |
-| `/v1/admin/ui/{page}` | GET | admin / RFW | the page's action (`exchange8:refdata:read` / `exchange8:corporate-action:read`); 404 for undeclared pages | none (read) |
-| `/v1/admin/securities…`, `/v1/admin/markets…`, `/v1/admin/corporate-actions…` | GET/POST/PUT/DELETE + `/update`, `/delete`, `/cancel` POST aliases | admin / RFW data | same as the matching public route | same as the matching public route |
+| `/v1/admin/ui/{page}` | GET | admin / SDUI | the page's action (`exchange8:refdata:read` / `exchange8:corporate-action:read`); 404 for undeclared pages | none (read) |
+| `/v1/admin/securities…`, `/v1/admin/markets…`, `/v1/admin/corporate-actions…` | GET/POST/PUT/DELETE + `/update`, `/delete`, `/cancel` POST aliases | admin / SDUI data | same as the matching public route | same as the matching public route |
 | `/v1/internal/schedules/run` | POST | Sentin8:Cron proxy-back (M2M) | `exchange8:refdata:corporate-action:transition` (mirror admits `sentin8:cron:write`) | `…corporate-action:stage-advanced` / `…completed` |
 | `/v1/health` | GET | ops (captain) | none (liveness + `active_connections` + build hash) | - |
-| `/v1/admin/policy-sets…` | GET/POST/PUT/DELETE | admin / RFW (Shield) | policy scopes incl. `exchange8:refdata:policy:read|write` | - |
-| `/v1/admin/relations…`, `/v1/admin/attributes…` | GET/POST/PUT/DELETE | admin / RFW (Shield) | policy scopes | - |
+| `/v1/admin/policy-sets…` | GET/POST/PUT/DELETE | admin / SDUI (Shield) | policy scopes incl. `exchange8:refdata:policy:read|write` | - |
+| `/v1/admin/relations…`, `/v1/admin/attributes…` | GET/POST/PUT/DELETE | admin / SDUI (Shield) | policy scopes | - |
 | `/openapi.json` | GET | tooling | none | - |
 
 Read filters: `symbol`, `security_type`, `market_id`, `limit` (default 100,
@@ -880,7 +880,7 @@ graph LR
 ```mermaid
 graph TD
     TP["Test pyramid - exchange8-refdata"]
-    L1["Unit - in-crate - refdata.rs CA math - crossref.rs resolver + calendar - scope matrix - RFW shape"]
+    L1["Unit - in-crate - refdata.rs CA math - crossref.rs resolver + calendar - scope matrix - SDUI shape"]
     L2["Handler oneshot - tower::oneshot against the real router - DB-free - 401/405/404 + error envelope"]
     L3["Policy wiring - PURE tests on the REAL seeded scope-mirror text - deny defaults - shadow - forbid - M2M parity - admin - enroll dry-run"]
     L4["SQL matrix - live PostgreSQL as exchange8_probe NOBYPASSRLS - FORCE RLS + policy coverage for every declared table - no-context insert rejected - own-env visible - cross-env invisible"]
@@ -897,7 +897,7 @@ graph TD
   (`refdata.rs` tests: split/reverse-split/cash/stock/spinoff/rights
   arithmetic, entitlement snapshots, stage progression), cross-reference
   agreement + conflict flagging + reverse view + calendar windows
-  (`crossref.rs` tests), RFW page shape (hex icons, POST-friendly action
+  (`crossref.rs` tests), SDUI page shape (hex icons, POST-friendly action
   resources, page coverage), handler scope matrix
   (deny empty/foreign/sibling, allow exact/unioned/platform-admin,
   prefix-permissive grants vs exact denials, naming convention, guard-scope
