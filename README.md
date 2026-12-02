@@ -1,6 +1,5 @@
 # Exchange8:RefData
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](../../LICENSE)
-[![Built with Rust](https://img.shields.io/badge/Built%20with-Rust-orange.svg)](https://www.rust-lang.org/)
 [![Docs](https://img.shields.io/badge/docs/read-3aa757.svg)](https://exchange8.dev/docs/services/refdata)
 [![Website](https://img.shields.io/badge/website-exchange8.dev-1a73e8.svg)](https://exchange8.dev)
 ## 1. Summary
@@ -11,7 +10,7 @@ markets, MIC venues, currencies, order books, tick rules, market calendars, the
 customer/firm directory with sites/contacts/traders, security-identifier
 cross-references, and the corporate-action master with its lifecycle
 (announced → ex-date → record date → pay-date) and record-date entitlement
-model. It is a Rust axum binary booted by the shared Sentin8 Shell, persisting
+model. It is an HTTP binary booted by the shared Sentin8 Shell, persisting
 into schema `refdata` of the vertical database `exchange8`, exposing a
 RLS-scoped HTTP API plus a policy-admin surface from Shield.
 
