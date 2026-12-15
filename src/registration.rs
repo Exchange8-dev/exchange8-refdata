@@ -259,7 +259,7 @@ pub fn print(section: Option<String>) -> anyhow::Result<()> {
             schedule_type: "refdata-ca-transitions",
             cron_expression: "*/5 * * * *",
             timezone: "UTC",
-            target_config: r#"{"internalPath": "/v1/internal/schedules/run", "scheduleType": "refdata-ca-transitions"}"#,
+            target_config: r#"{"internalPath": "/v1/internal", "scheduleType": "refdata-ca-transitions"}"#,
             max_retries: 3,
         }],
     };
